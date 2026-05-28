@@ -1,5 +1,5 @@
 # Virtual Environment
-myenv/
+crop_recommendation/myenv/
 .venv/
 venv/
 
@@ -11,7 +11,7 @@ __pycache__/
 .ipynb_checkpoints/
 
 # Generated model artifacts
-saved_models/
+crop_recommendation/saved_models/
 
 # Local environment files
 .env
