@@ -1,0 +1,2581 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriIntel — Intelligent Crop Recommendation System</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap"
+    rel="stylesheet" />
+
+  <!-- Chart.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+  <style>
+    /* ─── Design Tokens ─────────────────────────────────────────── */
+    :root {
+      --ink: #0f1a0e;
+      --paper: #f5f0e8;
+      --moss: #2d5016;
+      --sage: #5a7d3a;
+      --fern: #7aad4f;
+      --amber: #c8860a;
+      --gold: #e8a61a;
+      --clay: #8b4513;
+      --cream: #faf6ee;
+      --mist: #e8f0e0;
+      --border: #c5c0b0;
+      --shadow: rgba(15, 26, 14, 0.12);
+
+      --ff-display: 'DM Serif Display', Georgia, serif;
+      --ff-body: 'Outfit', sans-serif;
+      --ff-mono: 'DM Mono', monospace;
+
+      --transition: 0.28s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    /* ─── Reset ─────────────────────────────────────────────────── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      font-family: var(--ff-body);
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.65;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── Noise texture overlay ─────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.4;
+    }
+
+    /* ─── Scrollbar ─────────────────────────────────────────────── */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--paper);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--sage);
+      border-radius: 3px;
+    }
+
+    /* ─── Navigation ────────────────────────────────────────────── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(245, 240, 232, 0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .nav-logo {
+      width: 36px;
+      height: 36px;
+      background: var(--moss);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+    }
+
+    .nav-wordmark {
+      font-family: var(--ff-display);
+      font-size: 1.3rem;
+      letter-spacing: -0.02em;
+    }
+
+    .nav-wordmark span {
+      color: var(--amber);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 0.4rem 0.85rem;
+      border-radius: 6px;
+      transition: var(--transition);
+      opacity: 0.75;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      background: var(--mist);
+      opacity: 1;
+      color: var(--moss);
+    }
+
+    .nav-badge {
+      font-family: var(--ff-mono);
+      font-size: 0.7rem;
+      background: var(--moss);
+      color: var(--cream);
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      letter-spacing: 0.05em;
+    }
+
+    /* ─── Hero ──────────────────────────────────────────────────── */
+    #hero {
+      position: relative;
+      padding: 5rem 2rem 4rem;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% -10%, rgba(45, 80, 22, 0.12), transparent),
+        radial-gradient(ellipse 50% 40% at 80% 80%, rgba(200, 134, 10, 0.08), transparent);
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--ff-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--sage);
+      background: var(--mist);
+      border: 1px solid rgba(90, 125, 58, 0.3);
+      padding: 0.35rem 0.9rem;
+      border-radius: 20px;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-eyebrow::before {
+      content: '◉';
+      font-size: 0.5rem;
+      color: var(--fern);
+    }
+
+    h1.hero-title {
+      font-family: var(--ff-display);
+      font-size: clamp(2.4rem, 5vw, 4rem);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      max-width: 780px;
+      margin: 0 auto 1.25rem;
+      color: var(--ink);
+    }
+
+    h1.hero-title em {
+      font-style: italic;
+      color: var(--moss);
+    }
+
+    .hero-sub {
+      font-size: 1.1rem;
+      color: #4a5a3a;
+      max-width: 560px;
+      margin: 0 auto 2.5rem;
+      font-weight: 300;
+    }
+
+    .hero-stats {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .stat-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 1.5rem;
+      min-width: 110px;
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+
+    .stat-chip .num {
+      font-family: var(--ff-display);
+      font-size: 1.8rem;
+      color: var(--moss);
+      line-height: 1;
+    }
+
+    .stat-chip .lbl {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6a7a5a;
+      margin-top: 0.2rem;
+      font-weight: 500;
+    }
+
+    /* ─── Section scaffold ──────────────────────────────────────── */
+    section {
+      padding: 4rem 2rem;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-header {
+      margin-bottom: 2rem;
+    }
+
+    .section-tag {
+      font-family: var(--ff-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      font-weight: 500;
+      display: block;
+      margin-bottom: 0.4rem;
+    }
+
+    .section-title {
+      font-family: var(--ff-display);
+      font-size: clamp(1.6rem, 3vw, 2.4rem);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .section-desc {
+      font-size: 0.95rem;
+      color: #5a6a4a;
+      max-width: 620px;
+      margin-top: 0.5rem;
+      font-weight: 300;
+    }
+
+    .divider {
+      border: none;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+      margin: 0 2rem;
+    }
+
+    /* ─── Prediction Panel ──────────────────────────────────────── */
+    #predict {
+      background: var(--cream);
+    }
+
+    .predict-grid {
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .predict-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .predict-form-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 4px 24px var(--shadow);
+    }
+
+    .form-section-label {
+      font-family: var(--ff-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--sage);
+      font-weight: 500;
+      display: block;
+      margin: 1.5rem 0 0.75rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid var(--mist);
+    }
+
+    .form-section-label:first-child {
+      margin-top: 0;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .form-row-2 {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .field label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #4a5a3a;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .field label .unit {
+      font-family: var(--ff-mono);
+      font-size: 0.65rem;
+      color: #8a9a7a;
+      font-weight: 400;
+    }
+
+    .field input,
+    .field select {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+      font-family: var(--ff-mono);
+      font-size: 0.9rem;
+      background: var(--cream);
+      color: var(--ink);
+      transition: var(--transition);
+      outline: none;
+      -moz-appearance: textfield;
+    }
+
+    .field input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--sage);
+      background: white;
+      box-shadow: 0 0 0 3px rgba(90, 125, 58, 0.12);
+    }
+
+    .field input::placeholder {
+      color: #aab8a0;
+    }
+
+    .field-hint {
+      font-size: 0.68rem;
+      color: #8a9a7a;
+      font-style: italic;
+    }
+
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .range-wrap input[type="range"] {
+      flex: 1;
+      height: 4px;
+      background: var(--mist);
+      border: none;
+      border-radius: 2px;
+      cursor: pointer;
+      padding: 0;
+      accent-color: var(--moss);
+    }
+
+    .range-val {
+      font-family: var(--ff-mono);
+      font-size: 0.8rem;
+      color: var(--moss);
+      min-width: 38px;
+      text-align: right;
+    }
+
+    .model-select-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--mist);
+    }
+
+    .model-select-row label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #4a5a3a;
+      white-space: nowrap;
+    }
+
+    .model-select-row select {
+      flex: 1;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.7rem;
+      font-family: var(--ff-body);
+      font-size: 0.875rem;
+      background: var(--cream);
+      color: var(--ink);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .model-select-row select:focus {
+      border-color: var(--sage);
+      box-shadow: 0 0 0 3px rgba(90, 125, 58, 0.12);
+    }
+
+    .btn-predict {
+      width: 100%;
+      margin-top: 1.25rem;
+      padding: 0.9rem 1.5rem;
+      background: var(--moss);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-family: var(--ff-body);
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-predict::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 30%, rgba(255, 255, 255, 0.08) 50%, transparent 70%);
+      transform: translateX(-100%);
+      transition: transform 0.6s ease;
+    }
+
+    .btn-predict:hover::before {
+      transform: translateX(100%);
+    }
+
+    .btn-predict:hover {
+      background: #1e3d0a;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(15, 26, 14, 0.25);
+    }
+
+    .btn-predict:active {
+      transform: translateY(0);
+    }
+
+    .btn-predict:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-predict .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    .btn-predict.loading .spinner {
+      display: block;
+    }
+
+    .btn-predict.loading .btn-text {
+      display: none;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ─── Result card ───────────────────────────────────────────── */
+    .result-panel {
+      position: sticky;
+      top: 80px;
+    }
+
+    .result-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 24px var(--shadow);
+      transition: var(--transition);
+    }
+
+    .result-placeholder {
+      padding: 3rem 2rem;
+      text-align: center;
+      color: #8a9a7a;
+    }
+
+    .result-placeholder .icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      opacity: 0.5;
+    }
+
+    .result-placeholder p {
+      font-size: 0.9rem;
+      font-style: italic;
+    }
+
+    .result-header {
+      background: linear-gradient(135deg, var(--moss) 0%, var(--sage) 100%);
+      padding: 1.75rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .result-header::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -20%;
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .crop-emoji {
+      font-size: 3.5rem;
+      line-height: 1;
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+
+    .crop-name {
+      font-family: var(--ff-display);
+      font-size: 2rem;
+      color: white;
+      letter-spacing: -0.02em;
+      text-transform: capitalize;
+      margin-bottom: 0.25rem;
+    }
+
+    .crop-confidence {
+      font-family: var(--ff-mono);
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.8);
+      letter-spacing: 0.08em;
+    }
+
+    .confidence-bar-wrap {
+      margin: 0.75rem auto 0;
+      max-width: 200px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .confidence-bar-fill {
+      height: 100%;
+      background: var(--gold);
+      border-radius: 2px;
+      transition: width 0.8s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    .result-body {
+      padding: 1.25rem;
+    }
+
+    .result-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+
+    .meta-chip {
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 0.7rem;
+    }
+
+    .meta-chip .meta-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #8a9a7a;
+      display: block;
+      font-family: var(--ff-mono);
+    }
+
+    .meta-chip .meta-val {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin-top: 0.1rem;
+    }
+
+    .result-top3 {
+      margin-top: 1rem;
+    }
+
+    .top3-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #8a9a7a;
+      font-family: var(--ff-mono);
+      margin-bottom: 0.6rem;
+      display: block;
+    }
+
+    .top3-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .top3-rank {
+      font-family: var(--ff-mono);
+      font-size: 0.72rem;
+      color: var(--sage);
+      min-width: 1.5rem;
+    }
+
+    .top3-crop {
+      font-size: 0.85rem;
+      font-weight: 500;
+      flex: 1;
+      text-transform: capitalize;
+    }
+
+    .top3-bar-wrap {
+      width: 80px;
+      height: 4px;
+      background: var(--mist);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .top3-bar-fill {
+      height: 100%;
+      background: var(--sage);
+      border-radius: 2px;
+      transition: width 0.6s ease;
+    }
+
+    .top3-pct {
+      font-family: var(--ff-mono);
+      font-size: 0.75rem;
+      color: var(--sage);
+      min-width: 44px;
+      text-align: right;
+    }
+
+    .model-badge {
+      margin-top: 1rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--mist);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .model-badge-label {
+      font-size: 0.7rem;
+      color: #8a9a7a;
+      font-family: var(--ff-mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .model-badge-name {
+      font-family: var(--ff-mono);
+      font-size: 0.75rem;
+      background: var(--mist);
+      color: var(--moss);
+      border: 1px solid rgba(90, 125, 58, 0.25);
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+    }
+
+    /* ─── Explainability Panel ──────────────────────────────────── */
+    /*
+ * "Why this recommendation?" — shows per-feature SHAP contributions
+ * (or importance×z-score fallback) as horizontal bars, farmer-readable.
+ */
+    .explain-section {
+      margin-top: 0.75rem;
+      padding: 0.9rem 0 0;
+      border-top: 1.5px dashed var(--border);
+    }
+
+    .explain-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+    }
+
+    .explain-heading-text {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #6a7a5a;
+      font-family: var(--ff-mono);
+      font-weight: 500;
+    }
+
+    .explain-badges {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .explain-method-badge {
+      font-family: var(--ff-mono);
+      font-size: 0.6rem;
+      background: var(--mist);
+      color: var(--moss);
+      border: 1px solid rgba(45, 80, 22, 0.2);
+      padding: 0.1rem 0.45rem;
+      border-radius: 3px;
+      letter-spacing: 0.06em;
+      cursor: help;
+    }
+
+    .explain-toggle {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.1rem 0.45rem;
+      font-family: var(--ff-mono);
+      font-size: 0.62rem;
+      color: #8a9a7a;
+      cursor: pointer;
+      transition: var(--transition);
+      line-height: 1.4;
+    }
+
+    .explain-toggle:hover {
+      border-color: var(--sage);
+      color: var(--moss);
+    }
+
+    /* Factor rows */
+    .explain-factors {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .explain-factor {
+      display: flex;
+      flex-direction: column;
+      gap: 0.18rem;
+    }
+
+    .explain-factor-top {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .explain-icon {
+      font-size: 0.75rem;
+      width: 1rem;
+      flex-shrink: 0;
+    }
+
+    .explain-name {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--ink);
+      min-width: 84px;
+      white-space: nowrap;
+    }
+
+    .explain-bar-wrap {
+      flex: 1;
+      height: 7px;
+      background: var(--mist);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .explain-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.75s cubic-bezier(.4, 0, .2, 1);
+      width: 0%;
+    }
+
+    .explain-bar-fill.favorable {
+      background: linear-gradient(90deg, var(--moss), var(--fern));
+    }
+
+    .explain-bar-fill.limiting {
+      background: linear-gradient(90deg, var(--amber), var(--gold));
+    }
+
+    .explain-factor-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 1.55rem;
+      /* align with name */
+    }
+
+    .explain-input-val {
+      font-family: var(--ff-mono);
+      font-size: 0.67rem;
+      color: #8a9a7a;
+    }
+
+    .explain-verdict {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      padding: 0.05rem 0.35rem;
+      border-radius: 3px;
+    }
+
+    .explain-verdict.favorable {
+      color: var(--moss);
+      background: rgba(45, 80, 22, 0.08);
+    }
+
+    .explain-verdict.limiting {
+      color: var(--amber);
+      background: rgba(200, 134, 10, 0.1);
+    }
+
+    .explain-shap {
+      font-family: var(--ff-mono);
+      font-size: 0.6rem;
+      color: #b0bba0;
+    }
+
+    /* Loading skeleton rows */
+    .explain-skeleton-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .explain-skel-name {
+      height: 10px;
+      width: 80px;
+      border-radius: 4px;
+    }
+
+    .explain-skel-bar {
+      flex: 1;
+      height: 7px;
+      border-radius: 4px;
+    }
+
+    /* ─── Quick preset buttons ──────────────────────────────────── */
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .preset-btn {
+      font-size: 0.78rem;
+      font-family: var(--ff-body);
+      font-weight: 500;
+      background: var(--cream);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 0.3rem 0.75rem;
+      cursor: pointer;
+      transition: var(--transition);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--sage);
+      background: var(--mist);
+      color: var(--moss);
+    }
+
+    /* ─── Dashboard / Metrics ───────────────────────────────────── */
+    #dashboard {
+      background: white;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.25rem;
+      margin-bottom: 2.5rem;
+    }
+
+    @media (max-width: 900px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .metric-card {
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      position: relative;
+      overflow: hidden;
+      transition: var(--transition);
+    }
+
+    .metric-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      border-radius: 0 0 12px 12px;
+    }
+
+    .metric-card.green::after {
+      background: var(--fern);
+    }
+
+    .metric-card.amber::after {
+      background: var(--gold);
+    }
+
+    .metric-card.clay::after {
+      background: var(--clay);
+    }
+
+    .metric-card.moss::after {
+      background: var(--moss);
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px var(--shadow);
+    }
+
+    .metric-icon {
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .metric-val {
+      font-family: var(--ff-display);
+      font-size: 2.2rem;
+      color: var(--ink);
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .metric-val span {
+      font-size: 1.2rem;
+    }
+
+    .metric-label {
+      font-size: 0.78rem;
+      color: #6a7a5a;
+      margin-top: 0.3rem;
+      font-weight: 500;
+    }
+
+    .metric-sub {
+      font-family: var(--ff-mono);
+      font-size: 0.68rem;
+      color: #8a9a7a;
+      margin-top: 0.15rem;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 900px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .chart-card {
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+    }
+
+    .chart-card.wide {
+      grid-column: span 2;
+    }
+
+    @media (max-width: 900px) {
+      .chart-card.wide {
+        grid-column: span 1;
+      }
+    }
+
+    .chart-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+
+    .chart-title {
+      font-family: var(--ff-display);
+      font-size: 1.1rem;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .chart-subtitle {
+      font-size: 0.72rem;
+      color: #8a9a7a;
+      font-family: var(--ff-mono);
+    }
+
+    .chart-tag {
+      font-family: var(--ff-mono);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      background: var(--mist);
+      color: var(--sage);
+      border: 1px solid rgba(90, 125, 58, 0.2);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+    }
+
+    /* ─── Model Table ───────────────────────────────────────────── */
+    #results {
+      background: var(--paper);
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      background: white;
+    }
+
+    thead tr {
+      background: var(--moss);
+      color: white;
+    }
+
+    thead th {
+      padding: 0.85rem 1rem;
+      text-align: left;
+      font-family: var(--ff-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    thead th:hover {
+      background: var(--sage);
+    }
+
+    thead th.sort-asc::after {
+      content: ' ↑';
+    }
+
+    thead th.sort-desc::after {
+      content: ' ↓';
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--mist);
+      transition: var(--transition);
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--cream);
+    }
+
+    tbody tr.rank-1 {
+      background: #fffde7;
+    }
+
+    tbody tr.rank-1 td:first-child {
+      border-left: 3px solid var(--gold);
+      padding-left: calc(1rem - 3px);
+    }
+
+    td {
+      padding: 0.75rem 1rem;
+      vertical-align: middle;
+    }
+
+    td.model-name {
+      font-weight: 600;
+      color: var(--moss);
+    }
+
+    td.mono {
+      font-family: var(--ff-mono);
+      font-size: 0.85rem;
+    }
+
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--mist);
+      font-size: 0.7rem;
+      font-family: var(--ff-mono);
+      color: var(--sage);
+      font-weight: 500;
+    }
+
+    .rank-badge.gold {
+      background: var(--gold);
+      color: white;
+    }
+
+    .rank-badge.silver {
+      background: #b8c0b0;
+      color: white;
+    }
+
+    .rank-badge.bronze {
+      background: var(--clay);
+      color: white;
+    }
+
+    .acc-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .acc-bar-wrap {
+      width: 80px;
+      height: 5px;
+      background: var(--mist);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .acc-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: linear-gradient(90deg, var(--sage), var(--fern));
+    }
+
+    /* ─── Feature Importance ────────────────────────────────────── */
+    #features {
+      background: white;
+    }
+
+    .fi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 760px) {
+      .fi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .fi-model-select {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+
+    .fi-tab {
+      font-size: 0.8rem;
+      font-family: var(--ff-body);
+      font-weight: 500;
+      padding: 0.4rem 1rem;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      cursor: pointer;
+      transition: var(--transition);
+      color: var(--ink);
+    }
+
+    .fi-tab.active,
+    .fi-tab:hover {
+      background: var(--moss);
+      color: white;
+      border-color: var(--moss);
+    }
+
+    .fi-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .fi-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .fi-fname {
+      font-family: var(--ff-mono);
+      font-size: 0.78rem;
+      color: var(--ink);
+      min-width: 160px;
+      text-align: right;
+    }
+
+    .fi-bar-wrap {
+      flex: 1;
+      height: 10px;
+      background: var(--mist);
+      border-radius: 5px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .fi-bar-fill {
+      height: 100%;
+      border-radius: 5px;
+      transition: width 0.7s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    .fi-val {
+      font-family: var(--ff-mono);
+      font-size: 0.73rem;
+      color: var(--sage);
+      min-width: 40px;
+    }
+
+    /* ─── Methodology ───────────────────────────────────────────── */
+    #methodology {
+      background: var(--paper);
+    }
+
+    .method-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 860px) {
+      .method-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .method-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .method-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      position: relative;
+      transition: var(--transition);
+    }
+
+    .method-card:hover {
+      box-shadow: 0 8px 28px var(--shadow);
+      transform: translateY(-2px);
+    }
+
+    .method-icon {
+      font-size: 1.8rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .method-title {
+      font-family: var(--ff-display);
+      font-size: 1.05rem;
+      color: var(--ink);
+      margin-bottom: 0.4rem;
+    }
+
+    .method-desc {
+      font-size: 0.84rem;
+      color: #5a6a4a;
+      line-height: 1.6;
+    }
+
+    .method-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.75rem;
+    }
+
+    .method-pill {
+      font-family: var(--ff-mono);
+      font-size: 0.65rem;
+      background: var(--mist);
+      border: 1px solid rgba(90, 125, 58, 0.2);
+      color: var(--sage);
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+    }
+
+    /* ─── Footer ────────────────────────────────────────────────── */
+    footer {
+      background: var(--moss);
+      color: rgba(255, 255, 255, 0.75);
+      text-align: center;
+      padding: 2.5rem 2rem;
+      font-size: 0.85rem;
+    }
+
+    footer strong {
+      color: white;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .footer-links a {
+      color: rgba(255, 255, 255, 0.65);
+      text-decoration: none;
+      font-size: 0.82rem;
+    }
+
+    .footer-links a:hover {
+      color: var(--gold);
+    }
+
+    /* ─── Toast ─────────────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--ink);
+      color: white;
+      font-size: 0.85rem;
+      padding: 0.75rem 1.25rem;
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: var(--transition);
+      z-index: 9000;
+      max-width: 320px;
+    }
+
+    #toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    #toast.error {
+      border-left: 3px solid #e05c5c;
+    }
+
+    #toast.success {
+      border-left: 3px solid var(--fern);
+    }
+
+    /* ─── Animations ─────────────────────────────────────────────── */
+    .skeleton {
+      background: linear-gradient(90deg, var(--mist) 25%, #deebd0 50%, var(--mist) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 6px;
+    }
+
+    @keyframes shimmer {
+      0% {
+        background-position: 200% 0
+      }
+
+      100% {
+        background-position: -200% 0
+      }
+    }
+
+    .fade-in {
+      animation: fadeIn 0.5s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .stagger>* {
+      opacity: 0;
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    .stagger>*:nth-child(1) {
+      animation-delay: .05s
+    }
+
+    .stagger>*:nth-child(2) {
+      animation-delay: .1s
+    }
+
+    .stagger>*:nth-child(3) {
+      animation-delay: .15s
+    }
+
+    .stagger>*:nth-child(4) {
+      animation-delay: .2s
+    }
+
+    .stagger>*:nth-child(5) {
+      animation-delay: .25s
+    }
+
+    .stagger>*:nth-child(6) {
+      animation-delay: .3s
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ─── Navigation ──────────────────────────────────────────── -->
+  <nav>
+    <a class="nav-brand" href="#hero">
+      <div class="nav-logo">🌿</div>
+      <span class="nav-wordmark">Agri<span>Intel</span></span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#predict" class="active">Predict</a></li>
+      <li><a href="#dashboard">Dashboard</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#methodology">Methodology</a></li>
+    </ul>
+    <span class="nav-badge">Research Edition</span>
+  </nav>
+
+  <!-- ─── Hero ─────────────────────────────────────────────────── -->
+  <section id="hero">
+    <div class="hero-bg"></div>
+    <div style="position:relative;">
+      <div class="hero-eyebrow">Machine Learning · Precision Agriculture</div>
+      <h1 class="hero-title">
+        Intelligent Crop Recommendation<br />
+        Powered by <em>Ensemble Learning</em>
+      </h1>
+      <p class="hero-sub">
+        A comprehensive ML pipeline evaluating 16+ classical and deep learning
+        models to recommend optimal crops from soil and climate parameters.
+      </p>
+      <div class="hero-stats stagger" id="heroStats">
+        <div class="stat-chip"><span class="num" id="numModels">16+</span><span class="lbl">Models</span></div>
+        <div class="stat-chip"><span class="num" id="numClasses">22</span><span class="lbl">Crop Classes</span></div>
+        <div class="stat-chip"><span class="num" id="bestAcc">—</span><span class="lbl">Best Accuracy</span></div>
+        <div class="stat-chip"><span class="num">7</span><span class="lbl">Features</span></div>
+        <div class="stat-chip"><span class="num">5‑Fold</span><span class="lbl">CV Strategy</span></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- ─── Prediction ───────────────────────────────────────────── -->
+  <section id="predict">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">§ 1 — Inference Engine</span>
+        <h2 class="section-title">Crop Prediction</h2>
+        <p class="section-desc">Input your soil nutrient levels and environmental conditions to receive an AI-powered
+          crop recommendation with confidence scores.</p>
+      </div>
+
+      <div class="presets" id="presets">
+        <button class="preset-btn" onclick="loadPreset('rice')">🌾 Rice conditions</button>
+        <button class="preset-btn" onclick="loadPreset('maize')">🌽 Maize conditions</button>
+        <button class="preset-btn" onclick="loadPreset('cotton')">🌱 Cotton conditions</button>
+        <button class="preset-btn" onclick="loadPreset('coffee')">☕ Coffee conditions</button>
+        <button class="preset-btn" onclick="loadPreset('banana')">🍌 Banana conditions</button>
+      </div>
+
+      <div class="predict-grid">
+        <!-- Form -->
+        <div class="predict-form-card">
+          <span class="form-section-label">Soil Nutrients</span>
+          <div class="form-row">
+            <div class="field">
+              <label>N — Nitrogen <span class="unit">kg/ha</span></label>
+              <div class="range-wrap">
+                <input type="range" id="N_range" min="0" max="150" step="1" value="90"
+                  oninput="syncField('N','N_range')" />
+                <span class="range-val" id="N_range_val">90</span>
+              </div>
+              <input type="number" id="N" value="90" min="0" max="150" step="0.1" oninput="syncRange('N','N_range')"
+                placeholder="0–150" />
+            </div>
+            <div class="field">
+              <label>P — Phosphorus <span class="unit">kg/ha</span></label>
+              <div class="range-wrap">
+                <input type="range" id="P_range" min="0" max="150" step="1" value="42"
+                  oninput="syncField('P','P_range')" />
+                <span class="range-val" id="P_range_val">42</span>
+              </div>
+              <input type="number" id="P" value="42" min="0" max="150" step="0.1" oninput="syncRange('P','P_range')"
+                placeholder="0–150" />
+            </div>
+            <div class="field">
+              <label>K — Potassium <span class="unit">kg/ha</span></label>
+              <div class="range-wrap">
+                <input type="range" id="K_range" min="0" max="210" step="1" value="43"
+                  oninput="syncField('K','K_range')" />
+                <span class="range-val" id="K_range_val">43</span>
+              </div>
+              <input type="number" id="K" value="43" min="0" max="210" step="0.1" oninput="syncRange('K','K_range')"
+                placeholder="0–210" />
+            </div>
+          </div>
+
+          <span class="form-section-label">Environmental Conditions</span>
+          <div class="form-row form-row-2">
+            <div class="field">
+              <label>Temperature <span class="unit">°C</span></label>
+              <div class="range-wrap">
+                <input type="range" id="temperature_range" min="0" max="50" step="0.1" value="20.9"
+                  oninput="syncField('temperature','temperature_range')" />
+                <span class="range-val" id="temperature_range_val">20.9</span>
+              </div>
+              <input type="number" id="temperature" value="20.9" min="0" max="50" step="0.1"
+                oninput="syncRange('temperature','temperature_range')" placeholder="0–50" />
+            </div>
+            <div class="field">
+              <label>Humidity <span class="unit">%</span></label>
+              <div class="range-wrap">
+                <input type="range" id="humidity_range" min="0" max="100" step="0.1" value="82"
+                  oninput="syncField('humidity','humidity_range')" />
+                <span class="range-val" id="humidity_range_val">82</span>
+              </div>
+              <input type="number" id="humidity" value="82" min="0" max="100" step="0.1"
+                oninput="syncRange('humidity','humidity_range')" placeholder="0–100" />
+            </div>
+          </div>
+
+          <div class="form-row form-row-2">
+            <div class="field">
+              <label>Soil pH <span class="unit">0–14</span></label>
+              <div class="range-wrap">
+                <input type="range" id="ph_range" min="0" max="14" step="0.01" value="6.5"
+                  oninput="syncField('ph','ph_range')" />
+                <span class="range-val" id="ph_range_val">6.5</span>
+              </div>
+              <input type="number" id="ph" value="6.5" min="0" max="14" step="0.01" oninput="syncRange('ph','ph_range')"
+                placeholder="0–14" />
+              <span class="field-hint">Optimal range: 5.5–7.5 for most crops</span>
+            </div>
+            <div class="field">
+              <label>Rainfall <span class="unit">mm</span></label>
+              <div class="range-wrap">
+                <input type="range" id="rainfall_range" min="0" max="300" step="0.1" value="202"
+                  oninput="syncField('rainfall','rainfall_range')" />
+                <span class="range-val" id="rainfall_range_val">202</span>
+              </div>
+              <input type="number" id="rainfall" value="202" min="0" max="300" step="0.1"
+                oninput="syncRange('rainfall','rainfall_range')" placeholder="0–300" />
+            </div>
+          </div>
+
+          <div class="model-select-row">
+            <label>Model</label>
+            <select id="modelSelect">
+              <option value="best">🏆 Best Model (Auto)</option>
+            </select>
+          </div>
+
+          <button class="btn-predict" id="predictBtn" onclick="runPrediction()">
+            <span class="btn-text">⚡ Analyse &amp; Recommend</span>
+            <div class="spinner"></div>
+          </button>
+        </div>
+
+        <!-- Result -->
+        <div class="result-panel">
+          <div class="result-card" id="resultCard">
+            <div class="result-placeholder" id="resultPlaceholder">
+              <div class="icon">🌿</div>
+              <p>Enter soil and climate parameters,<br />then click <strong>Analyse &amp; Recommend</strong></p>
+            </div>
+
+            <div id="resultContent" style="display:none;">
+              <!-- Crop header -->
+              <div class="result-header">
+                <span class="crop-emoji" id="resCropEmoji">🌾</span>
+                <div class="crop-name" id="resCropName">—</div>
+                <div class="crop-confidence" id="resCropConf">Confidence: —</div>
+                <div class="confidence-bar-wrap">
+                  <div class="confidence-bar-fill" id="resConfBar" style="width:0%"></div>
+                </div>
+              </div>
+
+              <div class="result-body">
+                <!-- Crop metadata chips -->
+                <div class="result-meta">
+                  <div class="meta-chip">
+                    <span class="meta-label">Season</span>
+                    <div class="meta-val" id="resSeason">—</div>
+                  </div>
+                  <div class="meta-chip">
+                    <span class="meta-label">Water Req.</span>
+                    <div class="meta-val" id="resWater">—</div>
+                  </div>
+                  <div class="meta-chip" style="grid-column:span 2">
+                    <span class="meta-label">Ideal Temperature</span>
+                    <div class="meta-val" id="resTemp">—</div>
+                  </div>
+                </div>
+
+                <!-- Top-3 alternatives -->
+                <div class="result-top3">
+                  <span class="top3-label">Top 3 Alternatives</span>
+                  <div id="resTop3"></div>
+                </div>
+
+                <!--
+                ═══════════════════════════════════════════════════
+                  WHY THIS RECOMMENDATION? — Explainability Panel
+                ═══════════════════════════════════════════════════
+                Shows per-feature SHAP contributions (or feature-
+                importance × z-score fallback) from /api/explain.
+                Green bars = factor supports this crop.
+                Orange bars = factor is a limiting / concern signal.
+              -->
+                <div class="explain-section" id="explainSection" style="display:none">
+                  <div class="explain-heading">
+                    <span class="explain-heading-text">📊 Why this crop?</span>
+                    <div class="explain-badges">
+                      <span class="explain-method-badge" id="explainMethodBadge"
+                        title="Attribution method used by the model">—</span>
+                      <button class="explain-toggle" id="explainToggle" onclick="toggleExplain()">hide ▲</button>
+                    </div>
+                  </div>
+
+                  <!-- Skeleton shown while /api/explain is loading -->
+                  <div id="explainSkeleton" style="display:none">
+                    <div class="explain-skeleton-row">
+                      <div class="explain-skel-name skeleton"></div>
+                      <div class="explain-skel-bar skeleton"></div>
+                    </div>
+                    <div class="explain-skeleton-row">
+                      <div class="explain-skel-name skeleton" style="width:60px"></div>
+                      <div class="explain-skel-bar skeleton"></div>
+                    </div>
+                    <div class="explain-skeleton-row">
+                      <div class="explain-skel-name skeleton" style="width:70px"></div>
+                      <div class="explain-skel-bar skeleton"></div>
+                    </div>
+                  </div>
+
+                  <!-- Factor bars rendered by JS -->
+                  <div class="explain-factors" id="explainFactors"></div>
+                </div>
+                <!-- end explainability panel -->
+
+                <!-- Model used badge -->
+                <div class="model-badge">
+                  <span class="model-badge-label">Model:</span>
+                  <span class="model-badge-name" id="resModelName">—</span>
+                </div>
+              </div>
+            </div>
+          </div><!-- /result-card -->
+        </div><!-- /result-panel -->
+      </div><!-- /predict-grid -->
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- ─── Dashboard ────────────────────────────────────────────── -->
+  <section id="dashboard">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">§ 2 — Performance Dashboard</span>
+        <h2 class="section-title">Model Benchmarks</h2>
+        <p class="section-desc">Comprehensive evaluation across accuracy, F1-score, and cross-validation stability for
+          all trained classifiers.</p>
+      </div>
+      <div class="metrics-grid stagger" id="kpiGrid">
+        <div class="metric-card green">
+          <div class="metric-icon">🏆</div>
+          <div class="metric-val" id="kpiBestAcc">—</div>
+          <div class="metric-label">Best Test Accuracy</div>
+          <div class="metric-sub" id="kpiBestName">Loading…</div>
+        </div>
+        <div class="metric-card amber">
+          <div class="metric-icon">📊</div>
+          <div class="metric-val" id="kpiBestF1">—</div>
+          <div class="metric-label">Best F1-Score</div>
+          <div class="metric-sub">Weighted average</div>
+        </div>
+        <div class="metric-card clay">
+          <div class="metric-icon">🔁</div>
+          <div class="metric-val" id="kpiBestCV">—</div>
+          <div class="metric-label">Best CV Accuracy</div>
+          <div class="metric-sub">5-Fold stratified</div>
+        </div>
+        <div class="metric-card moss">
+          <div class="metric-icon">🌱</div>
+          <div class="metric-val" id="kpiNumCrops">—</div>
+          <div class="metric-label">Crop Classes</div>
+          <div class="metric-sub" id="kpiNumModels">Models evaluated</div>
+        </div>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-card wide">
+          <div class="chart-card-header">
+            <div>
+              <div class="chart-title">Model Accuracy Comparison</div>
+              <div class="chart-subtitle">Test vs Cross-Validation Accuracy — all evaluated models</div>
+            </div>
+            <span class="chart-tag">Bar Chart</span>
+          </div>
+          <div class="chart-canvas-wrap" style="height:320px">
+            <canvas id="chartAccuracy"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div>
+              <div class="chart-title">Multi-Metric Radar</div>
+              <div class="chart-subtitle">Top 5 models · Acc / Prec / Recall / F1</div>
+            </div>
+            <span class="chart-tag">Radar</span>
+          </div>
+          <div class="chart-canvas-wrap" style="height:280px">
+            <canvas id="chartRadar"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div>
+              <div class="chart-title">Overfitting Analysis</div>
+              <div class="chart-subtitle">Train vs Test accuracy gap</div>
+            </div>
+            <span class="chart-tag">Comparison</span>
+          </div>
+          <div class="chart-canvas-wrap" style="height:280px">
+            <canvas id="chartOverfit"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- ─── Results Table ─────────────────────────────────────────── -->
+  <section id="results">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">§ 3 — Experimental Results</span>
+        <h2 class="section-title">Full Evaluation Table</h2>
+        <p class="section-desc">All models ranked by test accuracy. Click any column header to sort.</p>
+      </div>
+      <div class="table-scroll">
+        <table id="resultsTable">
+          <thead>
+            <tr>
+              <th onclick="sortTable('rank')">#</th>
+              <th onclick="sortTable('Model')">Model</th>
+              <th onclick="sortTable('Test Accuracy')">Test Acc.</th>
+              <th onclick="sortTable('Train Accuracy')">Train Acc.</th>
+              <th onclick="sortTable('Precision')">Precision</th>
+              <th onclick="sortTable('Recall')">Recall</th>
+              <th onclick="sortTable('F1-Score')">F1</th>
+              <th onclick="sortTable('MCC')">MCC</th>
+              <th onclick="sortTable('Cohen Kappa')">Kappa</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody">
+            <tr>
+              <td colspan="9" style="text-align:center;padding:2rem;color:#8a9a7a;font-style:italic">Loading results…
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- ─── Feature Importance ────────────────────────────────────── -->
+  <section id="features">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">§ 4 — Feature Analysis</span>
+        <h2 class="section-title">Feature Importance</h2>
+        <p class="section-desc">Relative contribution of each input feature to the model's decision-making, ranked by
+          ensemble-averaged importance.</p>
+      </div>
+      <div class="fi-model-select" id="fiTabs"></div>
+      <div class="fi-grid">
+        <div>
+          <div class="fi-bars" id="fiBars"></div>
+        </div>
+        <div class="chart-card" style="border:none;padding:0">
+          <div class="chart-card-header">
+            <div>
+              <div class="chart-title">Polar Distribution</div>
+              <div class="chart-subtitle">Feature importance breakdown</div>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap" style="height:300px">
+            <canvas id="chartFI"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- ─── Methodology ───────────────────────────────────────────── -->
+  <section id="methodology">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">§ 5 — Research Methodology</span>
+        <h2 class="section-title">Pipeline Architecture</h2>
+        <p class="section-desc">A rigorous, multi-stage ML pipeline following research best practices.</p>
+      </div>
+      <div class="method-grid stagger">
+        <div class="method-card">
+          <div class="method-icon">🔍</div>
+          <div class="method-title">Exploratory Analysis</div>
+          <div class="method-desc">Statistical profiling, class distribution analysis, correlation heatmaps, and
+            univariate/bivariate visualizations to understand data structure.</div>
+          <div class="method-pills"><span class="method-pill">correlation</span><span
+              class="method-pill">distribution</span><span class="method-pill">boxplots</span></div>
+        </div>
+        <div class="method-card">
+          <div class="method-icon">⚙️</div>
+          <div class="method-title">Feature Engineering</div>
+          <div class="method-desc">Domain-driven feature creation: NPK ratios, temperature–humidity interaction terms,
+            climate index, and rainfall binning to enrich the representation.</div>
+          <div class="method-pills"><span class="method-pill">N/P/K ratios</span><span
+              class="method-pill">interactions</span><span class="method-pill">binning</span></div>
+        </div>
+        <div class="method-card">
+          <div class="method-icon">🔀</div>
+          <div class="method-title">Preprocessing</div>
+          <div class="method-desc">Stratified 80/20 train-test split, StandardScaler normalization, and LabelEncoder
+            class encoding preserving class priors.</div>
+          <div class="method-pills"><span class="method-pill">stratified split</span><span
+              class="method-pill">StandardScaler</span><span class="method-pill">encoding</span></div>
+        </div>
+        <div class="method-card">
+          <div class="method-icon">🤖</div>
+          <div class="method-title">Classical ML</div>
+          <div class="method-desc">16 classical classifiers from linear to ensemble tree methods, evaluated on a common
+            benchmark suite with identical preprocessing.</div>
+          <div class="method-pills"><span class="method-pill">Random Forest</span><span
+              class="method-pill">XGBoost</span><span class="method-pill">SVM</span><span
+              class="method-pill">LDA/QDA</span></div>
+        </div>
+        <div class="method-card">
+          <div class="method-icon">🧠</div>
+          <div class="method-title">Deep Learning</div>
+          <div class="method-desc">DNN with BatchNorm and Dropout regularization, trained with early stopping and
+            validation-monitored learning rate scheduling.</div>
+          <div class="method-pills"><span class="method-pill">DNN 4-layer</span><span
+              class="method-pill">BatchNorm</span><span class="method-pill">Dropout</span><span
+              class="method-pill">early stopping</span></div>
+        </div>
+        <div class="method-card">
+          <div class="method-icon">📐</div>
+          <div class="method-title">Rigorous Evaluation</div>
+          <div class="method-desc">5-fold stratified cross-validation, hyperparameter tuning via RandomizedSearchCV,
+            pairwise t-tests for statistical significance, and ensemble voting.</div>
+          <div class="method-pills"><span class="method-pill">5-Fold CV</span><span
+              class="method-pill">t-tests</span><span class="method-pill">MCC / Kappa</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Footer ───────────────────────────────────────────────── -->
+  <footer>
+    <div class="footer-links">
+      <a href="#predict">Predict</a>
+      <a href="#dashboard">Dashboard</a>
+      <a href="#results">Results</a>
+      <a href="#features">Features</a>
+      <a href="#methodology">Methodology</a>
+    </div>
+    <p><strong>AgriIntel</strong> — Intelligent Crop Recommendation System &nbsp;·&nbsp; Research Edition</p>
+    <p style="margin-top:0.4rem;font-size:0.75rem;opacity:0.6;">
+      Built with scikit-learn · XGBoost · LightGBM · TensorFlow · Flask · SHAP
+    </p>
+  </footer>
+
+  <div id="toast"></div>
+
+  <!-- ─── JavaScript ────────────────────────────────────────────── -->
+  <script>
+    const API = 'http://localhost:5000/api';
+
+    // ─── Utilities ──────────────────────────────────────────────────────────────
+    function showToast(msg, type = 'success', dur = 3500) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `show ${type}`;
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.className = '', dur);
+    }
+    function fmt(v, d = 4) { if (v == null || isNaN(+v)) return '—'; return (+v).toFixed(d); }
+    function pct(v) { return fmt(v * 100, 2) + '%'; }
+
+    // ─── Range ↔ Input sync ──────────────────────────────────────────────────────
+    function syncField(id, rangeId) {
+      const v = document.getElementById(rangeId).value;
+      document.getElementById(id).value = v;
+      document.getElementById(rangeId + '_val').textContent = (+v).toFixed(1);
+    }
+    function syncRange(id, rangeId) {
+      const v = document.getElementById(id).value;
+      document.getElementById(rangeId).value = v;
+      document.getElementById(rangeId + '_val').textContent = (+v).toFixed(1);
+    }
+
+    // ─── Presets ─────────────────────────────────────────────────────────────────
+    const PRESETS = {
+      rice: { N: 80, P: 40, K: 40, temperature: 22, humidity: 82, ph: 6.0, rainfall: 200 },
+      maize: { N: 90, P: 42, K: 43, temperature: 21, humidity: 65, ph: 6.5, rainfall: 103 },
+      cotton: { N: 120, P: 50, K: 60, temperature: 24, humidity: 65, ph: 6.5, rainfall: 80 },
+      coffee: { N: 100, P: 30, K: 30, temperature: 25, humidity: 58, ph: 7.0, rainfall: 158 },
+      banana: { N: 100, P: 82, K: 50, temperature: 27, humidity: 80, ph: 6.0, rainfall: 105 },
+    };
+    function loadPreset(name) {
+      const p = PRESETS[name];
+      if (!p) return;
+      Object.entries(p).forEach(([k, v]) => {
+        const el = document.getElementById(k);
+        const rng = document.getElementById(k + '_range');
+        if (el) el.value = v;
+        if (rng) { rng.value = v; document.getElementById(k + '_range_val').textContent = (+v).toFixed(1); }
+      });
+      showToast(`Loaded ${name} preset values`);
+    }
+
+    // ─── Prediction ───────────────────────────────────────────────────────────────
+    async function runPrediction() {
+      const btn = document.getElementById('predictBtn');
+      btn.classList.add('loading');
+      btn.disabled = true;
+
+      const payload = {
+        N: +document.getElementById('N').value,
+        P: +document.getElementById('P').value,
+        K: +document.getElementById('K').value,
+        temperature: +document.getElementById('temperature').value,
+        humidity: +document.getElementById('humidity').value,
+        ph: +document.getElementById('ph').value,
+        rainfall: +document.getElementById('rainfall').value,
+        model: document.getElementById('modelSelect').value,
+      };
+
+      try {
+        const res = await fetch(`${API}/predict`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        renderResult(data);
+        showToast(`✓ Recommended: ${data.crop} (${data.confidence.toFixed(1)}% confidence)`, 'success');
+
+        // Fire explanation request in parallel — non-blocking, silent on failure
+        runExplain(payload);
+
+      } catch (e) {
+        showToast(`Error: ${e.message}`, 'error', 5000);
+        console.error(e);
+      } finally {
+        btn.classList.remove('loading');
+        btn.disabled = false;
+      }
+    }
+
+    function renderResult(d) {
+      document.getElementById('resultPlaceholder').style.display = 'none';
+      const rc = document.getElementById('resultContent');
+      rc.style.display = 'block';
+      rc.classList.add('fade-in');
+
+      const info = d.crop_info || {};
+      document.getElementById('resCropEmoji').textContent = info.emoji || '🌱';
+      document.getElementById('resCropName').textContent = d.crop;
+      document.getElementById('resCropConf').textContent = `Confidence: ${d.confidence.toFixed(1)}%`;
+      document.getElementById('resConfBar').style.width = `${d.confidence}%`;
+      document.getElementById('resSeason').textContent = info.season || '—';
+      document.getElementById('resWater').textContent = info.water || '—';
+      document.getElementById('resTemp').textContent = info.temp || '—';
+      document.getElementById('resModelName').textContent = d.model_used;
+
+      const top3El = document.getElementById('resTop3');
+      top3El.innerHTML = '';
+      (d.top3 || []).forEach((item, i) => {
+        const div = document.createElement('div');
+        div.className = 'top3-item';
+        div.innerHTML = `
+      <span class="top3-rank">#${i + 1}</span>
+      <span class="top3-crop">${item.crop}</span>
+      <div class="top3-bar-wrap"><div class="top3-bar-fill" style="width:${item.probability}%"></div></div>
+      <span class="top3-pct">${item.probability.toFixed(1)}%</span>
+    `;
+        top3El.appendChild(div);
+      });
+    }
+
+    // ─── Explainability: "Why this crop?" ─────────────────────────────────────────
+    //
+    // Calls /api/explain which returns per-feature SHAP values (or fallback).
+    // Renders a compact horizontal-bar panel inside the result card.
+    // Positive contribution (favorable) → green bar.
+    // Negative contribution (limiting)  → amber bar.
+
+    let explainOpen = true;
+
+    function toggleExplain() {
+      explainOpen = !explainOpen;
+      document.getElementById('explainFactors').style.display = explainOpen ? '' : 'none';
+      document.getElementById('explainSkeleton').style.display = 'none';
+      document.getElementById('explainToggle').textContent = explainOpen ? 'hide ▲' : 'show ▼';
+    }
+
+    async function runExplain(payload) {
+      const section = document.getElementById('explainSection');
+      const factorsEl = document.getElementById('explainFactors');
+      const skeletonEl = document.getElementById('explainSkeleton');
+
+      // Reset state
+      section.style.display = 'block';
+      factorsEl.innerHTML = '';
+      factorsEl.style.display = '';
+      skeletonEl.style.display = 'block';
+      explainOpen = true;
+      document.getElementById('explainToggle').textContent = 'hide ▲';
+
+      try {
+        const res = await fetch(`${API}/explain`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        skeletonEl.style.display = 'none';
+        renderExplain(data.factors, data.method);
+
+      } catch (e) {
+        skeletonEl.style.display = 'none';
+        factorsEl.innerHTML = `
+      <p style="font-size:0.75rem;color:#aab8a0;font-style:italic;margin:0.25rem 0">
+        Explanation unavailable — ensure SHAP is installed on the server.
+      </p>`;
+        console.warn('Explain error:', e.message);
+      }
+    }
+
+    /*
+     * Verdict labels based on normalised magnitude (0–100) and direction.
+     * Chosen to be readable by a non-technical farmer.
+     */
+    const VERDICTS = [
+      [75, true, 'Strong match', 'favorable'],
+      [40, true, 'Favorable', 'favorable'],
+      [10, true, 'Moderate', 'favorable'],
+      [0, true, 'Minor role', 'favorable'],
+      [75, false, 'Limiting', 'limiting'],
+      [40, false, 'Concern', 'limiting'],
+      [10, false, 'Minor dip', 'limiting'],
+      [0, false, 'Negligible', 'limiting'],
+    ];
+    function getVerdict(pct, favorable) {
+      for (const [thresh, fav, label, cls] of VERDICTS) {
+        if (favorable === fav && pct >= thresh) return [label, cls];
+      }
+      return ['—', 'favorable'];
+    }
+
+    /*
+     * Farmer-friendly icons — shown next to the feature name.
+     * Helps low-literacy users scan the list quickly.
+     */
+    const FEATURE_ICONS = {
+      'N': '🌿', 'Nitrogen': '🌿',
+      'P': '🪨', 'Phosphorus': '🪨',
+      'K': '💧', 'Potassium': '💧',
+      'temperature': '🌡️', 'Temperature': '🌡️',
+      'humidity': '💦', 'Humidity': '💦',
+      'ph': '⚗️', 'Soil pH': '⚗️',
+      'rainfall': '🌧️', 'Rainfall': '🌧️',
+      'N:P Ratio': '⚖️', 'N:K Ratio': '⚖️', 'P:K Ratio': '⚖️',
+      'Total NPK': '🌱', 'Average NPK': '🌱',
+      'Climate Index': '🌍', 'Heat-Humidity': '☀️',
+      'Soil Quality': '🏔️', 'Rainfall Class': '🌧️',
+    };
+
+    function renderExplain(factors, method) {
+      const factorsEl = document.getElementById('explainFactors');
+      const badge = document.getElementById('explainMethodBadge');
+
+      // Method badge + tooltip
+      if (method === 'shap') {
+        badge.textContent = 'SHAP';
+        badge.title = 'SHapley Additive exPlanations — game-theory-based, exact feature attribution';
+      } else {
+        badge.textContent = 'Est.';
+        badge.title = 'Estimated: feature importance × z-score (install shap for exact values)';
+      }
+
+      factorsEl.innerHTML = '';
+
+      factors.forEach(f => {
+        const [verdictLabel, verdictCls] = getVerdict(f.pct, f.favorable);
+        const icon = FEATURE_ICONS[f.label] || FEATURE_ICONS[f.feature] || '📌';
+        const valStr = f.unit ? `${f.value} ${f.unit}` : String(f.value);
+
+        // Only show raw SHAP value when method is shap (research audience)
+        const shapHtml = (method === 'shap')
+          ? `<span class="explain-shap">${f.contribution >= 0 ? '+' : ''}${f.contribution.toFixed(4)}</span>`
+          : '';
+
+        const div = document.createElement('div');
+        div.className = 'explain-factor';
+        div.innerHTML = `
+      <div class="explain-factor-top">
+        <span class="explain-icon">${icon}</span>
+        <span class="explain-name">${f.label}</span>
+        <div class="explain-bar-wrap">
+          <div class="explain-bar-fill ${f.favorable ? 'favorable' : 'limiting'}"
+               style="width:${f.pct}%"></div>
+        </div>
+      </div>
+      <div class="explain-factor-bottom">
+        <span class="explain-input-val">${valStr}</span>
+        <span class="explain-verdict ${verdictCls}">${verdictLabel}</span>
+        ${shapHtml}
+      </div>
+    `;
+        factorsEl.appendChild(div);
+      });
+    }
+
+    // ─── Load model list ──────────────────────────────────────────────────────────
+    async function loadModelList() {
+      try {
+        const res = await fetch(`${API}/models-list`);
+        const data = await res.json();
+        const sel = document.getElementById('modelSelect');
+        sel.innerHTML = '<option value="best">🏆 Best Model (Auto)</option>';
+        (data.models || []).filter(m => m !== 'best').forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m; opt.textContent = m;
+          sel.appendChild(opt);
+        });
+      } catch (e) { console.warn('Could not load model list', e); }
+    }
+
+    // ─── Dashboard ────────────────────────────────────────────────────────────────
+    let chartAcc, chartRadar, chartOverfit, chartFI;
+    let globalResults = [], globalCV = [], globalFI = {};
+    const CHART_COLORS = [
+      '#2d5016', '#5a7d3a', '#7aad4f', '#c8860a', '#e8a61a',
+      '#8b4513', '#4a7c59', '#b5895c', '#6b8e4e', '#c9a96e'
+    ];
+
+    async function loadDashboard() {
+      try {
+        const [metaRes, resultsRes] = await Promise.all([
+          fetch(`${API}/metadata`),
+          fetch(`${API}/model-results`)
+        ]);
+        const meta = await metaRes.json();
+        const results = await resultsRes.json();
+        globalResults = results.results || [];
+        globalCV = results.cv_results || [];
+
+        const top = globalResults[0] || {};
+        const topCV = [...globalCV].sort((a, b) => b['CV Mean Accuracy'] - a['CV Mean Accuracy'])[0] || {};
+
+        document.getElementById('kpiBestAcc').innerHTML = `${(+(top['Test Accuracy'] || 0) * 100).toFixed(1)}<span>%</span>`;
+        document.getElementById('kpiBestF1').innerHTML = `${(+(top['F1-Score'] || 0) * 100).toFixed(1)}<span>%</span>`;
+        document.getElementById('kpiBestCV').innerHTML = `${(+(topCV['CV Mean Accuracy'] || 0) * 100).toFixed(1)}<span>%</span>`;
+        document.getElementById('kpiNumCrops').innerHTML = `${meta.num_classes || '—'}`;
+        document.getElementById('kpiBestName').textContent = top.Model || '';
+        document.getElementById('kpiNumModels').textContent = `${globalResults.length} models evaluated`;
+        document.getElementById('bestAcc').textContent = `${(+(top['Test Accuracy'] || 0) * 100).toFixed(1)}%`;
+        document.getElementById('numClasses').textContent = meta.num_classes || '22';
+        document.getElementById('numModels').textContent = `${globalResults.length}`;
+
+        renderAccuracyChart(globalResults, globalCV);
+        renderRadarChart(globalResults);
+        renderOverfitChart(globalResults);
+        renderTable(globalResults);
+      } catch (e) {
+        console.warn('Dashboard load error (running without backend?):', e.message);
+        renderDemoCharts();
+      }
+    }
+
+    function renderAccuracyChart(results, cvRes) {
+      const labels = results.map(r => r.Model);
+      const testVals = results.map(r => +(r['Test Accuracy'] || 0) * 100);
+      const cvMap = {};
+      cvRes.forEach(r => cvMap[r.Model] = +(r['CV Mean Accuracy'] || 0) * 100);
+      const cvVals = labels.map(l => cvMap[l] || null);
+
+      const ctx = document.getElementById('chartAccuracy').getContext('2d');
+      if (chartAcc) chartAcc.destroy();
+      chartAcc = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels, datasets: [
+            { label: 'Test Accuracy (%)', data: testVals, backgroundColor: 'rgba(45,80,22,0.8)', borderRadius: 4, borderSkipped: false },
+            { label: 'CV Accuracy (%)', data: cvVals, backgroundColor: 'rgba(200,134,10,0.75)', borderRadius: 4, borderSkipped: false }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { font: { family: 'Outfit' }, color: '#0f1a0e' } } },
+          scales: {
+            x: { ticks: { font: { family: 'DM Mono', size: 10 }, color: '#4a5a3a' }, grid: { color: 'rgba(0,0,0,0.04)' } },
+            y: { min: 80, max: 100, ticks: { font: { family: 'DM Mono', size: 10 }, color: '#4a5a3a', callback: v => v + '%' }, grid: { color: 'rgba(0,0,0,0.06)' } }
+          }
+        }
+      });
+    }
+
+    function renderRadarChart(results) {
+      const top5 = results.slice(0, 5);
+      const ctx = document.getElementById('chartRadar').getContext('2d');
+      if (chartRadar) chartRadar.destroy();
+      chartRadar = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: ['Accuracy', 'Precision', 'Recall', 'F1-Score'],
+          datasets: top5.map((r, i) => ({
+            label: r.Model,
+            data: [
+              (+(r['Test Accuracy'] || 0) * 100).toFixed(1),
+              (+(r['Precision'] || 0) * 100).toFixed(1),
+              (+(r['Recall'] || 0) * 100).toFixed(1),
+              (+(r['F1-Score'] || 0) * 100).toFixed(1),
+            ],
+            borderColor: CHART_COLORS[i],
+            backgroundColor: CHART_COLORS[i].replace(')', ',0.08)').replace('rgb', 'rgba'),
+            pointBackgroundColor: CHART_COLORS[i],
+            borderWidth: 2, pointRadius: 3,
+          }))
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { font: { family: 'Outfit', size: 10 }, color: '#0f1a0e' } } },
+          scales: {
+            r: {
+              min: 85, max: 100,
+              ticks: { font: { family: 'DM Mono', size: 9 }, stepSize: 5 },
+              pointLabels: { font: { family: 'Outfit', size: 11 }, color: '#0f1a0e' },
+              grid: { color: 'rgba(0,0,0,0.07)' }
+            }
+          }
+        }
+      });
+    }
+
+    function renderOverfitChart(results) {
+      const top8 = results.slice(0, 8);
+      const ctx = document.getElementById('chartOverfit').getContext('2d');
+      if (chartOverfit) chartOverfit.destroy();
+      chartOverfit = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: top8.map(r => r.Model),
+          datasets: [
+            { label: 'Train', data: top8.map(r => (+(r['Train Accuracy'] || 0) * 100).toFixed(2)), backgroundColor: 'rgba(90,125,58,0.7)', borderRadius: 3 },
+            { label: 'Test', data: top8.map(r => (+(r['Test Accuracy'] || 0) * 100).toFixed(2)), backgroundColor: 'rgba(200,134,10,0.7)', borderRadius: 3 },
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { font: { family: 'Outfit', size: 10 }, color: '#0f1a0e' } } },
+          scales: {
+            x: { ticks: { font: { family: 'DM Mono', size: 9 }, color: '#4a5a3a', maxRotation: 45 } },
+            y: { min: 80, max: 101, ticks: { font: { family: 'DM Mono', size: 9 }, callback: v => v + '%' }, grid: { color: 'rgba(0,0,0,0.05)' } }
+          }
+        }
+      });
+    }
+
+    function renderDemoCharts() {
+      const demo = ['Rand. Forest', 'XGBoost', 'LightGBM', 'Extra Trees', 'Gradient Boost'];
+      const demoAcc = [99.3, 98.9, 98.6, 98.4, 97.8];
+      const ctx = document.getElementById('chartAccuracy').getContext('2d');
+      if (chartAcc) chartAcc.destroy();
+      chartAcc = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: demo, datasets: [{ label: 'Test Accuracy (%)', data: demoAcc, backgroundColor: 'rgba(45,80,22,0.8)', borderRadius: 4 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 95, max: 100 } } }
+      });
+      ['kpiBestAcc', 'kpiBestF1', 'kpiBestCV'].forEach(id => {
+        document.getElementById(id).innerHTML = '99.3<span>%</span>';
+      });
+      document.getElementById('kpiBestName').textContent = 'Random Forest (Demo)';
+      document.getElementById('kpiNumCrops').innerHTML = '22';
+      document.getElementById('kpiNumModels').textContent = '16 models evaluated';
+      document.getElementById('bestAcc').textContent = '99.3%';
+      showToast('ℹ Backend offline — showing demo data', 'error', 5000);
+    }
+
+    // ─── Results Table ────────────────────────────────────────────────────────────
+    let sortCol = 'Test Accuracy', sortAsc = false;
+
+    function renderTable(data) {
+      const sorted = [...data].sort((a, b) => {
+        const va = +a[sortCol] || 0, vb = +b[sortCol] || 0;
+        return sortAsc ? va - vb : vb - va;
+      });
+      const tbody = document.getElementById('resultsBody');
+      tbody.innerHTML = '';
+      sorted.forEach((row, idx) => {
+        const rank = idx + 1;
+        const badgeCls = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : '';
+        const acc = +(row['Test Accuracy'] || 0);
+        const tr = document.createElement('tr');
+        if (rank === 1) tr.className = 'rank-1';
+        tr.innerHTML = `
+      <td><span class="rank-badge ${badgeCls}">${rank}</span></td>
+      <td class="model-name">${row.Model}</td>
+      <td>
+        <div class="acc-bar">
+          <div class="acc-bar-wrap"><div class="acc-bar-fill" style="width:${(acc * 100).toFixed(1)}%"></div></div>
+          <span class="mono">${pct(acc)}</span>
+        </div>
+      </td>
+      <td class="mono">${pct(+(row['Train Accuracy'] || 0))}</td>
+      <td class="mono">${pct(+(row['Precision'] || 0))}</td>
+      <td class="mono">${pct(+(row['Recall'] || 0))}</td>
+      <td class="mono">${pct(+(row['F1-Score'] || 0))}</td>
+      <td class="mono">${fmt(row['MCC'], 4)}</td>
+      <td class="mono">${fmt(row['Cohen Kappa'], 4)}</td>
+    `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function sortTable(col) {
+      if (sortCol === col) sortAsc = !sortAsc;
+      else { sortCol = col; sortAsc = false; }
+      document.querySelectorAll('thead th').forEach(th => th.className = '');
+      event.target.className = sortAsc ? 'sort-asc' : 'sort-desc';
+      renderTable(globalResults);
+    }
+
+    // ─── Feature Importance ────────────────────────────────────────────────────────
+    let chartFIInstance = null;
+
+    async function loadFeatureImportance() {
+      try {
+        const res = await fetch(`${API}/feature-importance`);
+        globalFI = await res.json();
+        const tabs = document.getElementById('fiTabs');
+        tabs.innerHTML = '';
+        Object.keys(globalFI).forEach((model, i) => {
+          const btn = document.createElement('button');
+          btn.className = `fi-tab${i === 0 ? ' active' : ''}`;
+          btn.textContent = model;
+          btn.onclick = () => {
+            document.querySelectorAll('.fi-tab').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderFI(model);
+          };
+          tabs.appendChild(btn);
+        });
+        if (Object.keys(globalFI).length > 0) renderFI(Object.keys(globalFI)[0]);
+      } catch (e) {
+        console.warn('Feature importance load error', e.message);
+        globalFI = { 'Random Forest': { rainfall: 0.28, humidity: 0.22, temperature: 0.15, K: 0.12, ph: 0.1, P: 0.08, N: 0.05, NPK_sum: 0.04, climate_index: 0.03, NPK_mean: 0.02 } };
+        renderFI('Random Forest');
+      }
+    }
+
+    function renderFI(model) {
+      const data = globalFI[model] || {};
+      const sorted = Object.entries(data).sort((a, b) => b[1] - a[1]).slice(0, 12);
+      const max = sorted[0]?.[1] || 1;
+      const barColors = ['#2d5016', '#3d6a20', '#4d842a', '#5a7d3a', '#6a9745', '#7aad4f', '#8db85f', '#a0c070', '#b4cc88', '#c8dca0'];
+
+      document.getElementById('fiBars').innerHTML = '';
+      sorted.forEach(([feat, val], i) => {
+        const pctVal = (val / max * 100).toFixed(1);
+        const div = document.createElement('div');
+        div.className = 'fi-row';
+        div.innerHTML = `
+      <span class="fi-fname">${feat}</span>
+      <div class="fi-bar-wrap"><div class="fi-bar-fill" style="width:${pctVal}%;background:${barColors[i] || barColors.at(-1)}"></div></div>
+      <span class="fi-val">${(val * 100).toFixed(2)}%</span>
+    `;
+        document.getElementById('fiBars').appendChild(div);
+      });
+
+      const ctx = document.getElementById('chartFI').getContext('2d');
+      if (chartFI) chartFI.destroy();
+      chartFI = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: sorted.map(([f]) => f),
+          datasets: [{ data: sorted.map(([, v]) => (v * 100).toFixed(2)), backgroundColor: barColors, borderWidth: 2, borderColor: '#f5f0e8' }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'right', labels: { font: { family: 'DM Mono', size: 9 }, color: '#0f1a0e', padding: 8 } },
+            tooltip: { callbacks: { label: c => ` ${c.label}: ${c.raw}%` } }
+          },
+          cutout: '50%',
+        }
+      });
+    }
+
+    // ─── Nav active state ─────────────────────────────────────────────────────────
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('.nav-links a');
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) navLinks.forEach(a => {
+          a.classList.toggle('active', a.getAttribute('href') === `#${e.target.id}`);
+        });
+      });
+    }, { rootMargin: '-40% 0px -55% 0px' });
+    sections.forEach(s => observer.observe(s));
+
+    // ─── Init ─────────────────────────────────────────────────────────────────────
+    (async function init() {
+      await Promise.all([
+        loadModelList(),
+        loadDashboard(),
+        loadFeatureImportance(),
+      ]);
+    })();
+  </script>
+</body>
+
+</html>

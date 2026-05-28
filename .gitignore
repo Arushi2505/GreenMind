@@ -1,0 +1,18 @@
+# Virtual Environment
+myenv/
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Generated model artifacts
+saved_models/
+
+# Local environment files
+.env
+
