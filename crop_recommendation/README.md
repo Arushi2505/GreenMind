@@ -69,8 +69,8 @@ The application also derives additional features such as N:P ratio, N:K ratio, N
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/your-username/your-repository-name.git
-cd your-repository-name
+git clone https://github.com/AkNegi924/green-mind.git
+cd green-mind/crop_recommendation
 ```
 
 2. Create and activate a virtual environment:
@@ -190,7 +190,3 @@ Uses SHAP when available, otherwise falls back to an importance-by-z-score expla
 - SHAP and LIME
 - Matplotlib and Seaborn
 - HTML, CSS, JavaScript
-
-## License
-
-This project does not currently include a license file. Add a license before publishing if you want others to use, modify, or distribute the code.

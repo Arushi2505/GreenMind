@@ -6,8 +6,8 @@ GreenMind is a collaborative agriculture technology project organized into two i
 
 ```text
 .
-|-- Crop Recommendation/      # Crop recommendation ML app and analysis workflow
-`-- Greenhouse Management/    # Co-author workspace for greenhouse management files
+|-- crop-recommendation/      # Crop recommendation ML app and analysis workflow
+`-- greenhouse-management/    # Co-author workspace for greenhouse management files
 ```
 
 ## Workspaces
